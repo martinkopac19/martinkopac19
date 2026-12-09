@@ -151,10 +151,8 @@ async function vinted(q: string, limit: number): Promise<Item[]> {
   const at = flight.indexOf(key);
   if (at < 0) return [];
   const arr: any[] = readJsonAt(flight, at + key.length);
-  // Vinted.cz míchá i zahraniční inzeráty s cenou přepočtenou na Kč (např. 2224.87).
-  // Čeští prodejci zadávají celé koruny, takže necháme jen ceny s ".00".
-  const czech = arr.filter((e) => /^\d+(\.00)?$/.test(String((e.productItem ?? e).price?.amount ?? "")));
-  return czech.slice(0, limit).map((e): Item => {
+  // Vinted.cz zobrazuje inzeráty zo všetkých krajín (ceny prepočítané na Kč) – berieme všetky.
+  return arr.slice(0, limit).map((e): Item => {
     const p = e.productItem ?? e;
     const box = p.itemBox ?? {};
     const lines = [box.firstLine, box.secondLine].filter((x: unknown) => typeof x === "string" && !x.startsWith("$"));

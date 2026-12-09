@@ -22,9 +22,9 @@ rozpoznávanie fotiek nesmie byť v appke. Worker to robí za ňu.
 3. Appka paralelne hľadá na všetkých 4 bazároch; ak niektorý nájde málo, skúsi aj širší výraz.
 4. Výsledky sa dajú filtrovať podľa bazára, zoradiť podľa ceny a hľadaný výraz sa dá ručne upraviť.
 
-Len české a aktívne inzeráty: Bazoš.cz, Sbazar.cz a Aukro.cz vypisujú len aktívne ponuky
-(z Aukra berieme len `ACTIVE`). Vinted.cz zobrazuje aj zahraničné ponuky s cenou prepočítanou
-na Kč – tie appka vyradí (ponechá len ceny v celých korunách, ktoré zadávajú českí predajcovia).
+Len aktívne inzeráty: Bazoš.cz, Sbazar.cz a Aukro.cz vypisujú len aktívne české ponuky
+(z Aukra berieme len `ACTIVE`). Z Vinted.cz sa berú ponuky zo **všetkých krajín**, ktoré Vinted
+zobrazuje (cena je prepočítaná na Kč).
 
 ## Nasadenie (raz, ~10 minút)
 

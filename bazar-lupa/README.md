@@ -46,7 +46,7 @@ Treba len (v prehliadači, nie v mobilnej appke GitHub):
 3. **Pages** – <https://github.com/martinkopac19/martinkopac19/settings/pages> → *Source: GitHub Actions*.
 
 Appka potom beží na `https://martinkopac19.github.io/martinkopac19/`.
-V telefóne zadaj v ⚙️ prístupový kód a pridaj si ju na plochu
+Pri prvom otvorení appka vypýta heslo (`BAZAR_LUPA_ACCESS_CODE`) a zapamätá si ho; potom si ju pridaj na plochu
 (**iPhone/Safari:** Zdieľať → *Pridať na plochu*, **Android/Chrome:** ⋮ → *Pridať na plochu*).
 
 Ak appku hostuješ inde ako na `martinkopac19.github.io`, uprav `ALLOWED_ORIGINS` vo `worker/wrangler.toml`.

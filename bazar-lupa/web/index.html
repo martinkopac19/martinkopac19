@@ -37,6 +37,18 @@
     </defs>
   </svg>
 
+  <!-- Prihlásenie heslom -->
+  <div class="lock" id="lock" hidden>
+    <form class="card lock-card" id="lockForm">
+      <span class="brand-mark lock-mark"><svg class="icon"><use href="#i-search"/></svg></span>
+      <h1 class="lock-title">Bazar Lupa</h1>
+      <p class="muted small center">Zadaj heslo. Telefón si ho zapamätá.</p>
+      <input class="input lock-input" type="password" id="lockInput" placeholder="Heslo" autocomplete="current-password" enterkeyhint="go" required>
+      <p class="lock-error" id="lockError" hidden></p>
+      <button class="btn btn-primary btn-lg" type="submit" id="lockBtn">Vstúpiť</button>
+    </form>
+  </div>
+
   <header class="site-header">
     <div class="container header-inner">
       <button class="brand" id="homeBtn" aria-label="Domov">
@@ -105,10 +117,11 @@
       <div class="summary">
         <img id="thumbImg" class="thumb" alt="" hidden>
         <div class="summary-text">
-          <p class="eyebrow">Výsledky pre</p>
+          <p class="eyebrow" id="eyebrow">Výsledky pre</p>
           <div id="recognized" class="recognized">Rozpoznávam fotku…</div>
         </div>
       </div>
+      <div id="notice"></div>
       <form id="queryForm" class="input-group" hidden>
         <svg class="icon input-icon"><use href="#i-search"/></svg>
         <input class="input" id="queryInput" type="search" enterkeyhint="search" aria-label="Hľadaný výraz">
@@ -152,10 +165,7 @@
         <label class="label" for="apiUrlInput">Adresa servera</label>
         <input class="input" type="url" id="apiUrlInput" placeholder="https://bazar-lupa.xxx.workers.dev" inputmode="url">
       </div>
-      <div class="field">
-        <label class="label" for="accessCodeInput">Prístupový kód</label>
-        <input class="input" type="password" id="accessCodeInput" autocomplete="off">
-      </div>
+      <button type="button" class="btn btn-outline logout-btn" id="logoutBtn">Odhlásiť / zmeniť heslo</button>
       <div class="dialog-footer">
         <button value="cancel" class="btn btn-outline">Zrušiť</button>
         <button value="save" class="btn btn-primary" id="saveSettings">Uložiť</button>

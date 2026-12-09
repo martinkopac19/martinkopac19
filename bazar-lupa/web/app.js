@@ -31,7 +31,6 @@ function refreshSetupHint() {
 
 $("settingsBtn").addEventListener("click", () => {
   $("apiUrlInput").value = apiUrl();
-  $("accessCodeInput").value = accessCode();
   $("settingsDialog").showModal();
 });
 $("settingsDialog").addEventListener("close", () => {
@@ -39,12 +38,59 @@ $("settingsDialog").addEventListener("close", () => {
   const url = $("apiUrlInput").value.trim();
   if (url && url !== window.BAZAR_LUPA_API) localStorage.setItem("apiUrl", url);
   else localStorage.removeItem("apiUrl");
-  const code = $("accessCodeInput").value.trim();
-  if (code) localStorage.setItem("accessCode", code);
-  else localStorage.removeItem("accessCode");
   refreshSetupHint();
   toast("Uložené");
 });
+$("logoutBtn").addEventListener("click", () => {
+  $("settingsDialog").close();
+  localStorage.removeItem("accessCode");
+  showLock();
+});
+
+// ---------- Prihlásenie heslom ----------
+function showLock(message) {
+  $("lock").hidden = false;
+  $("lockError").hidden = !message;
+  $("lockError").textContent = message || "";
+  $("lockInput").value = "";
+  setTimeout(() => $("lockInput").focus(), 50);
+}
+
+// Overí heslo na serveri. Vráti true / false, pri výpadku siete hodí chybu.
+async function checkCode(code) {
+  const res = await fetch(apiUrl() + "/auth", { headers: code ? { "X-Access-Code": code } : {} });
+  if (res.status === 401) return false;
+  if (!res.ok) throw new Error(`Server odpovedal ${res.status}`);
+  return true;
+}
+
+$("lockForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const code = $("lockInput").value.trim();
+  if (!code) return;
+  $("lockBtn").disabled = true;
+  $("lockBtn").innerHTML = '<span class="spinner"></span> Overujem…';
+  try {
+    if (await checkCode(code)) {
+      localStorage.setItem("accessCode", code);
+      $("lock").hidden = true;
+    } else showLock("Nesprávne heslo.");
+  } catch {
+    showLock("Server je nedostupný, skús to o chvíľu.");
+  } finally {
+    $("lockBtn").disabled = false;
+    $("lockBtn").textContent = "Vstúpiť";
+  }
+});
+
+async function initAuth() {
+  if (!apiUrl()) return; // bez servera nie je čo overovať
+  try {
+    if (!(await checkCode(accessCode()))) showLock();
+  } catch {
+    /* offline – necháme appku otvorenú, chyba sa ukáže pri hľadaní */
+  }
+}
 
 // ---------- Obrazovky + tlačidlo Späť ----------
 function show(name, push = true) {
@@ -128,7 +174,9 @@ $("textForm").addEventListener("submit", (e) => {
 $("queryForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const q = $("queryInput").value.trim();
-  if (q) runSearch(q, null);
+  if (!q) return;
+  if (state.identifyFailed) $("recognized").textContent = q;
+  runSearch(q, null);
 });
 
 // ---------- API ----------
@@ -147,12 +195,22 @@ async function api(path, options = {}) {
   } catch {
     /* neplatná odpoveď */
   }
-  if (!res.ok) throw new Error((data && data.error) || `Chyba servera (${res.status})`);
+  if (res.status === 401) {
+    localStorage.removeItem("accessCode");
+    showLock("Heslo sa zmenilo, zadaj ho znova.");
+  }
+  if (!res.ok) {
+    const err = new Error((data && data.error) || `Chyba servera (${res.status})`);
+    err.code = data && data.code;
+    throw err;
+  }
   return data;
 }
 
 // ---------- Hľadanie ----------
 function resetResults() {
+  $("notice").innerHTML = "";
+  $("eyebrow").textContent = "Výsledky pre";
   state.results = {};
   state.filter = "all";
   $("grid").innerHTML = "";
@@ -164,6 +222,7 @@ function resetResults() {
 async function startPhotoSearch() {
   if (!state.image) return;
   const run = ++state.runId;
+  state.identifyFailed = false;
   resetResults();
   $("thumbImg").src = state.image.dataUrl;
   $("thumbImg").hidden = false;
@@ -187,11 +246,28 @@ async function startPhotoSearch() {
     runSearch(info.query, info.broader_query);
   } catch (err) {
     if (run !== state.runId) return;
-    $("recognized").textContent = "Fotku sa nepodarilo rozpoznať: " + err.message;
+    // Hľadanie sa nespustilo – preč so zástupnými kartami a prázdnymi tabmi.
+    $("grid").innerHTML = "";
+    $("toolbar").hidden = true;
+    $("eyebrow").textContent = "Fotka";
+    state.identifyFailed = true;
+    if (err.code === "no_credits") showNoCredits();
+    else $("recognized").textContent = "Fotku sa nepodarilo rozpoznať: " + err.message;
     $("queryForm").hidden = false;
     $("queryInput").value = "";
     $("queryInput").placeholder = "Napíš, čo hľadáš";
   }
+}
+
+function showNoCredits() {
+  $("recognized").textContent = "Nerozpoznaná";
+  const box = document.createElement("div");
+  box.className = "alert";
+  box.innerHTML = `<div class="alert-emoji" aria-hidden="true">🥺</div>
+    <div><div class="alert-title">Dášenka, došli AI kredity 💸</div>
+    <p>Opýtaj sa svojho najlepšieho manžela na svete, či ti môže pridať kredity. 😘💕</p>
+    <p class="muted small">Dovtedy môžeš hľadať aj textom – napíš, čo je na fotke.</p></div>`;
+  $("notice").append(box);
 }
 
 function startTextSearch(q) {
@@ -391,6 +467,7 @@ $("sortSelect").addEventListener("change", (e) => {
 
 // ---------- Štart ----------
 refreshSetupHint();
+initAuth();
 history.replaceState({ screen: "start" }, "", "#start");
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});

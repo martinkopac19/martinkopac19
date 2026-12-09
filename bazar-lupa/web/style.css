@@ -57,6 +57,7 @@
 }
 
 /* ---------- Základ ---------- */
+[hidden] { display: none !important; }
 *, *::before, *::after { box-sizing: border-box; border-color: var(--border); }
 html, body { margin: 0; background: var(--background); color: var(--foreground); }
 body {
@@ -284,3 +285,13 @@ h1, h2, p { margin: 0; }
 .lock-card .btn { width: 100%; }
 .lock-error { color: var(--destructive); font-size: 0.875rem; font-weight: 500; }
 .logout-btn { width: 100%; margin-bottom: 8px; }
+
+/* Upozornenie (shadcn Alert) */
+.alert {
+  display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin: 0 0 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card);
+  font-weight: 400; font-size: 0.9375rem; line-height: 1.45; letter-spacing: 0;
+}
+.alert-emoji { font-size: 1.75rem; line-height: 1; }
+.alert-title { font-weight: 600; margin-bottom: 4px; }
+.alert p + p { margin-top: 6px; }

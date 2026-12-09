@@ -116,6 +116,10 @@ export default {
       }
       throw new HttpError(404, "Nenájdené.");
     } catch (e) {
+      // Došli kredity na Anthropic účte → appka ukáže vlastnú hlášku.
+      if (e instanceof Anthropic.APIError && (e.status === 402 || /credit balance|billing/i.test(e.message))) {
+        return json({ error: "Došli AI kredity.", code: "no_credits" }, 402, cors);
+      }
       const status = e instanceof HttpError ? e.status : e instanceof Anthropic.APIError ? 502 : 500;
       const message = e instanceof Error ? e.message : String(e);
       return json({ error: message }, status, cors);

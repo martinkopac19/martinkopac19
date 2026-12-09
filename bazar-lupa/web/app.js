@@ -174,7 +174,9 @@ $("textForm").addEventListener("submit", (e) => {
 $("queryForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const q = $("queryInput").value.trim();
-  if (q) runSearch(q, null);
+  if (!q) return;
+  if (state.identifyFailed) $("recognized").textContent = q;
+  runSearch(q, null);
 });
 
 // ---------- API ----------
@@ -197,12 +199,18 @@ async function api(path, options = {}) {
     localStorage.removeItem("accessCode");
     showLock("Heslo sa zmenilo, zadaj ho znova.");
   }
-  if (!res.ok) throw new Error((data && data.error) || `Chyba servera (${res.status})`);
+  if (!res.ok) {
+    const err = new Error((data && data.error) || `Chyba servera (${res.status})`);
+    err.code = data && data.code;
+    throw err;
+  }
   return data;
 }
 
 // ---------- Hľadanie ----------
 function resetResults() {
+  $("notice").innerHTML = "";
+  $("eyebrow").textContent = "Výsledky pre";
   state.results = {};
   state.filter = "all";
   $("grid").innerHTML = "";
@@ -214,6 +222,7 @@ function resetResults() {
 async function startPhotoSearch() {
   if (!state.image) return;
   const run = ++state.runId;
+  state.identifyFailed = false;
   resetResults();
   $("thumbImg").src = state.image.dataUrl;
   $("thumbImg").hidden = false;
@@ -237,11 +246,28 @@ async function startPhotoSearch() {
     runSearch(info.query, info.broader_query);
   } catch (err) {
     if (run !== state.runId) return;
-    $("recognized").textContent = "Fotku sa nepodarilo rozpoznať: " + err.message;
+    // Hľadanie sa nespustilo – preč so zástupnými kartami a prázdnymi tabmi.
+    $("grid").innerHTML = "";
+    $("toolbar").hidden = true;
+    $("eyebrow").textContent = "Fotka";
+    state.identifyFailed = true;
+    if (err.code === "no_credits") showNoCredits();
+    else $("recognized").textContent = "Fotku sa nepodarilo rozpoznať: " + err.message;
     $("queryForm").hidden = false;
     $("queryInput").value = "";
     $("queryInput").placeholder = "Napíš, čo hľadáš";
   }
+}
+
+function showNoCredits() {
+  $("recognized").textContent = "Nerozpoznaná";
+  const box = document.createElement("div");
+  box.className = "alert";
+  box.innerHTML = `<div class="alert-emoji" aria-hidden="true">🥺</div>
+    <div><div class="alert-title">Dášenka, došli AI kredity 💸</div>
+    <p>Opýtaj sa svojho najlepšieho manžela na svete, či ti môže pridať kredity. 😘💕</p>
+    <p class="muted small">Dovtedy môžeš hľadať aj textom – napíš, čo je na fotke.</p></div>`;
+  $("notice").append(box);
 }
 
 function startTextSearch(q) {

@@ -111,8 +111,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Doplniť adresu servera do appky
         env:
-          API: ${{ vars.BAZAR_LUPA_API || needs.worker.outputs.url }}
+          VAR_API: ${{ vars.BAZAR_LUPA_API }}
+          WORKER_API: ${{ needs.worker.outputs.url }}
         run: |
+          # Premenná BAZAR_LUPA_API má prednosť len ak je to skutočná adresa.
+          case "$VAR_API" in https://*) API="$VAR_API" ;; *) API="$WORKER_API" ;; esac
           printf 'window.BAZAR_LUPA_API = %s;\n' "$(jq -Rn --arg v "$API" '$v')" > bazar-lupa/web/config.js
           cat bazar-lupa/web/config.js
       - uses: actions/configure-pages@v5

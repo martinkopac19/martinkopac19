@@ -118,6 +118,14 @@ jobs:
           case "$VAR_API" in https://*) API="$VAR_API" ;; *) API="$WORKER_API" ;; esac
           printf 'window.BAZAR_LUPA_API = %s;\n' "$(jq -Rn --arg v "$API" '$v')" > bazar-lupa/web/config.js
           cat bazar-lupa/web/config.js
+      # Verzia v adresách súborov – telefón tak nikdy nespojí novú stránku so starým skriptom.
+      - name: Označiť verziu súborov
+        run: |
+          V="${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}"
+          cd bazar-lupa/web
+          sed -i -E "s#(src|href)=\"(app\.js|style\.css|config\.js)\"#\1=\"\2?v=$V\"#g" index.html
+          sed -i "s#\"sw.js\"#\"sw.js?v=$V\"#" app.js
+          grep -nE "\?v=" index.html app.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

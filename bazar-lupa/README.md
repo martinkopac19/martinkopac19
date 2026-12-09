@@ -26,34 +26,31 @@ Len aktívne inzeráty: Bazoš.cz, Sbazar.cz a Aukro.cz vypisujú len aktívne �
 (z Aukra berieme len `ACTIVE`). Z Vinted.cz sa berú ponuky zo **všetkých krajín**, ktoré Vinted
 zobrazuje (cena je prepočítaná na Kč).
 
-## Nasadenie (raz, ~10 minút)
+## Nasadenie (raz)
 
-### 1. Cloudflare Worker (server)
-1. Založ si zadarmo účet na <https://dash.cloudflare.com>.
-2. *My Profile → API Tokens → Create Token → šablóna „Edit Cloudflare Workers“* → skopíruj token.
-   Account ID nájdeš v *Workers & Pages* vpravo.
-3. Kľúč pre rozpoznávanie fotiek: <https://console.anthropic.com> → *API Keys*.
-4. V GitHube: *Settings → Secrets and variables → Actions → New repository secret*:
+Všetko robí jeden workflow **„Bazar Lupa – nasadenie“** (`.github/workflows/bazar-lupa.yml`):
+nasadí server na Cloudflare, sám si zistí Account ID aj adresu servera, vloží ju do appky
+a appku publikuje na GitHub Pages. Spúšťa sa pri každej zmene v `bazar-lupa/` alebo ručne v *Actions*.
+
+Treba len (v prehliadači, nie v mobilnej appke GitHub):
+
+1. **Cloudflare token** – <https://dash.cloudflare.com/profile/api-tokens> → *Create Token* →
+   šablóna *Edit Cloudflare Workers* → *Use template* → v *Account Resources* vyber svoj účet →
+   *Continue to summary* → *Create Token* → skopíruj **celý dlhý reťazec** (ukáže sa len raz).
+2. **Secrets** – <https://github.com/martinkopac19/martinkopac19/settings/secrets/actions>:
    | Secret | Hodnota |
    |---|---|
-   | `CLOUDFLARE_API_TOKEN` | token z bodu 2 |
-   | `CLOUDFLARE_ACCOUNT_ID` | Account ID |
-   | `ANTHROPIC_API_KEY` | kľúč z bodu 3 |
-   | `BAZAR_LUPA_ACCESS_CODE` | ľubovoľné heslo, aby appku (a tvoj kľúč) nepoužíval nikto cudzí |
-5. *Actions → „Bazar Lupa – Cloudflare Worker“ → Run workflow*. Na konci logu je adresa,
-   napr. `https://bazar-lupa.tvoje-meno.workers.dev`.
+   | `CLOUDFLARE_API_TOKEN` | token z bodu 1 |
+   | `ANTHROPIC_API_KEY` | kľúč z <https://console.anthropic.com> → *API Keys* |
+   | `BAZAR_LUPA_ACCESS_CODE` | (voliteľné) heslo, aby appku nepoužíval nikto cudzí |
+3. **Pages** – <https://github.com/martinkopac19/martinkopac19/settings/pages> → *Source: GitHub Actions*.
 
-### 2. GitHub Pages (appka)
-1. *Settings → Pages → Source: GitHub Actions*.
-2. *Settings → Secrets and variables → Actions → Variables*: `BAZAR_LUPA_API` = adresa Workera.
-3. *Actions → „Bazar Lupa – GitHub Pages“ → Run workflow*.
-   Appka pobeží na `https://martinkopac19.github.io/martinkopac19/`.
-
-### 3. V telefóne
-- Otvor adresu appky, v ⚙️ zadaj prístupový kód (`BAZAR_LUPA_ACCESS_CODE`).
-- **iPhone (Safari):** Zdieľať → *Pridať na plochu*. **Android (Chrome):** ⋮ → *Pridať na plochu / Inštalovať*.
+Appka potom beží na `https://martinkopac19.github.io/martinkopac19/`.
+V telefóne zadaj v ⚙️ prístupový kód a pridaj si ju na plochu
+(**iPhone/Safari:** Zdieľať → *Pridať na plochu*, **Android/Chrome:** ⋮ → *Pridať na plochu*).
 
 Ak appku hostuješ inde ako na `martinkopac19.github.io`, uprav `ALLOWED_ORIGINS` vo `worker/wrangler.toml`.
+Adresu servera možno prepísať premennou repozitára `BAZAR_LUPA_API`.
 
 ## Lokálny vývoj
 ```bash

@@ -31,7 +31,6 @@ function refreshSetupHint() {
 
 $("settingsBtn").addEventListener("click", () => {
   $("apiUrlInput").value = apiUrl();
-  $("accessCodeInput").value = accessCode();
   $("settingsDialog").showModal();
 });
 $("settingsDialog").addEventListener("close", () => {
@@ -39,12 +38,59 @@ $("settingsDialog").addEventListener("close", () => {
   const url = $("apiUrlInput").value.trim();
   if (url && url !== window.BAZAR_LUPA_API) localStorage.setItem("apiUrl", url);
   else localStorage.removeItem("apiUrl");
-  const code = $("accessCodeInput").value.trim();
-  if (code) localStorage.setItem("accessCode", code);
-  else localStorage.removeItem("accessCode");
   refreshSetupHint();
   toast("Uložené");
 });
+$("logoutBtn").addEventListener("click", () => {
+  $("settingsDialog").close();
+  localStorage.removeItem("accessCode");
+  showLock();
+});
+
+// ---------- Prihlásenie heslom ----------
+function showLock(message) {
+  $("lock").hidden = false;
+  $("lockError").hidden = !message;
+  $("lockError").textContent = message || "";
+  $("lockInput").value = "";
+  setTimeout(() => $("lockInput").focus(), 50);
+}
+
+// Overí heslo na serveri. Vráti true / false, pri výpadku siete hodí chybu.
+async function checkCode(code) {
+  const res = await fetch(apiUrl() + "/auth", { headers: code ? { "X-Access-Code": code } : {} });
+  if (res.status === 401) return false;
+  if (!res.ok) throw new Error(`Server odpovedal ${res.status}`);
+  return true;
+}
+
+$("lockForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const code = $("lockInput").value.trim();
+  if (!code) return;
+  $("lockBtn").disabled = true;
+  $("lockBtn").innerHTML = '<span class="spinner"></span> Overujem…';
+  try {
+    if (await checkCode(code)) {
+      localStorage.setItem("accessCode", code);
+      $("lock").hidden = true;
+    } else showLock("Nesprávne heslo.");
+  } catch {
+    showLock("Server je nedostupný, skús to o chvíľu.");
+  } finally {
+    $("lockBtn").disabled = false;
+    $("lockBtn").textContent = "Vstúpiť";
+  }
+});
+
+async function initAuth() {
+  if (!apiUrl()) return; // bez servera nie je čo overovať
+  try {
+    if (!(await checkCode(accessCode()))) showLock();
+  } catch {
+    /* offline – necháme appku otvorenú, chyba sa ukáže pri hľadaní */
+  }
+}
 
 // ---------- Obrazovky + tlačidlo Späť ----------
 function show(name, push = true) {
@@ -146,6 +192,10 @@ async function api(path, options = {}) {
     data = await res.json();
   } catch {
     /* neplatná odpoveď */
+  }
+  if (res.status === 401) {
+    localStorage.removeItem("accessCode");
+    showLock("Heslo sa zmenilo, zadaj ho znova.");
   }
   if (!res.ok) throw new Error((data && data.error) || `Chyba servera (${res.status})`);
   return data;
@@ -391,6 +441,7 @@ $("sortSelect").addEventListener("change", (e) => {
 
 // ---------- Štart ----------
 refreshSetupHint();
+initAuth();
 history.replaceState({ screen: "start" }, "", "#start");
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});

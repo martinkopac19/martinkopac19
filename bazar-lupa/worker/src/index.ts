@@ -107,8 +107,9 @@ export default {
     try {
       if (url.pathname === "/" || url.pathname === "/health") return json({ ok: true }, 200, cors);
       if (env.ACCESS_CODE && req.headers.get("X-Access-Code") !== env.ACCESS_CODE) {
-        throw new HttpError(401, "Nesprávny prístupový kód (nastav ho v appke ⚙️).");
+        throw new HttpError(401, "Nesprávne heslo.");
       }
+      if (url.pathname === "/auth") return json({ ok: true }, 200, cors);
       if (url.pathname === "/identify" && req.method === "POST") return json(await identify(req, env), 200, cors);
       if (url.pathname === "/search" && req.method === "GET") {
         return json(await search(url), 200, { ...cors, "Cache-Control": "public, max-age=300" });

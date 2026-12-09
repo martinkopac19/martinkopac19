@@ -36,6 +36,11 @@ jobs:
         if: steps.check.outputs.skip != 'true'
       - run: npx tsc --noEmit
         if: steps.check.outputs.skip != 'true'
+      - name: Kontrola Cloudflare účtu
+        if: steps.check.outputs.skip != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler whoami
       - name: Nasadiť Worker
         if: steps.check.outputs.skip != 'true'
         env:

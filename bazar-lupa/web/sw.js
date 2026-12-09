@@ -1,5 +1,5 @@
 // Jednoduchý service worker: appka sa dá nainštalovať a otvorí sa aj bez siete.
-const CACHE = "bazar-lupa-v5";
+const CACHE = "bazar-lupa-v6";
 const SHELL = ["./", "index.html", "style.css", "app.js", "config.js", "manifest.webmanifest", "icons/favicon.png", "icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {

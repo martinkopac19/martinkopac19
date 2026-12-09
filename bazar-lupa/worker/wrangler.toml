@@ -1,0 +1,11 @@
+name = "bazar-lupa"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ALLOWED_ORIGINS = "https://martinkopac19.github.io"
+
+# Tajomstvá (nastav cez `wrangler secret put` alebo GitHub Actions):
+#   ANTHROPIC_API_KEY  – kľúč pre rozpoznanie fotky
+#   ACCESS_CODE        – voliteľný kód, aby appku nemohol používať nikto cudzí

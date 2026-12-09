@@ -1,0 +1,51 @@
+name: Bazar Lupa – Cloudflare Worker
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master, claude/download-photos-album-aw6luz]
+    paths:
+      - "bazar-lupa/worker/**"
+      - ".github/workflows/bazar-lupa-worker.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bazar-lupa/worker
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kontrola tajomstiev
+        id: check
+        env:
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CF" ]; then
+            echo "::warning::Chýba secret CLOUDFLARE_API_TOKEN – Worker sa nenasadí (pozri bazar-lupa/README.md)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.skip != 'true'
+        with:
+          node-version: 22
+      - run: npm install
+        if: steps.check.outputs.skip != 'true'
+      - run: npx tsc --noEmit
+        if: steps.check.outputs.skip != 'true'
+      - name: Nasadiť Worker + nastaviť tajomstvá
+        if: steps.check.outputs.skip != 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: bazar-lupa/worker
+          secrets: |
+            ANTHROPIC_API_KEY
+            ACCESS_CODE
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ACCESS_CODE: ${{ secrets.BAZAR_LUPA_ACCESS_CODE }}

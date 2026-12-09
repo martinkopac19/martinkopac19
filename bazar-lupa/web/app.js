@@ -168,6 +168,7 @@ async function startPhotoSearch() {
   $("thumbImg").src = state.image.dataUrl;
   $("thumbImg").hidden = false;
   $("recognized").innerHTML = '<span class="spinner"></span> Rozpoznávam, čo je na fotke…';
+  render();
   $("queryForm").hidden = true;
   show("results");
   try {
@@ -195,7 +196,7 @@ async function startPhotoSearch() {
 
 function startTextSearch(q) {
   $("thumbImg").hidden = true;
-  $("recognized").textContent = "";
+  $("recognized").textContent = q;
   show("results");
   runSearch(q, null);
 }
@@ -239,6 +240,8 @@ async function fetchSource(src, q) {
 }
 
 // ---------- Vykreslenie ----------
+const ICON = (id, cls = "icon") => `<svg class="${cls}"><use href="#i-${id}"/></svg>`;
+
 function renderStatus(status) {
   const el = $("sourceStatus");
   el.innerHTML = "";
@@ -246,36 +249,45 @@ function renderStatus(status) {
     const st = status[s.id];
     if (!st) continue;
     const chip = document.createElement(st.error ? "button" : "span");
-    chip.className = "chip" + (st.error ? " err" : "");
-    if (st.loading) chip.innerHTML = `<span class="spinner"></span> ${s.name}`;
-    else if (st.error) {
+    if (st.loading) {
+      chip.className = "badge badge-outline";
+      chip.innerHTML = `<span class="spinner"></span>${s.name}`;
+    } else if (st.error) {
       chip.type = "button";
-      chip.textContent = `${s.name}: chyba ↻`;
+      chip.className = "badge badge-destructive";
+      chip.innerHTML = `${ICON("refresh", "icon icon-xs")}${s.name}: chyba`;
       chip.title = st.error;
       chip.addEventListener("click", () => {
-        toast(`${s.name}: ${st.error} – skúšam znova…`);
+        toast(`${s.name}: skúšam znova…`);
         st.retry();
       });
-    } else chip.textContent = `${s.name}: ${st.count}`;
+    } else if (st.count === 0) {
+      chip.className = "badge badge-outline";
+      chip.innerHTML = `<i class="dot ${s.id}"></i>${s.name}<span class="muted">0</span>`;
+    } else continue; // počty sú v taboch
     el.append(chip);
   }
 }
 
 function render() {
   const all = SOURCES.flatMap((s) => state.results[s.id] || []);
-  const loadedAll = SOURCES.every((s) => state.results[s.id]);
+  const loading = SOURCES.some((s) => !state.results[s.id]);
 
-  // Filtre
+  // Taby (filtre)
   const filters = $("filters");
   filters.innerHTML = "";
   const counts = { all: all.length };
   SOURCES.forEach((s) => (counts[s.id] = (state.results[s.id] || []).length));
+  if (state.filter !== "all" && !counts[state.filter]) state.filter = "all";
   for (const f of [{ id: "all", name: "Všetko" }, ...SOURCES]) {
     if (f.id !== "all" && !counts[f.id]) continue;
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = `${f.name} (${counts[f.id]})`;
-    b.className = state.filter === f.id ? "on" : "";
+    b.className = "tab";
+    b.setAttribute("role", "tab");
+    b.dataset.state = state.filter === f.id ? "active" : "inactive";
+    b.setAttribute("aria-selected", state.filter === f.id);
+    b.innerHTML = (f.id === "all" ? "" : `<i class="dot ${f.id}"></i>`) + `${f.name} <span class="count">${counts[f.id]}</span>`;
     b.addEventListener("click", () => {
       state.filter = f.id;
       render();
@@ -293,13 +305,19 @@ function render() {
       return (a.price - b.price) * dir;
     });
   }
+  $("resultCount").textContent = `${list.length} ${plural(list.length, "inzerát", "inzeráty", "inzerátov")}`;
 
   const grid = $("grid");
   grid.innerHTML = "";
   const frag = document.createDocumentFragment();
   for (const item of list) frag.append(card(item));
+  if (loading) for (let i = 0; i < (list.length ? 2 : 8); i++) frag.append(skeleton());
   grid.append(frag);
-  $("emptyMsg").hidden = !(loadedAll && all.length === 0);
+  $("emptyMsg").hidden = !(!loading && all.length === 0);
+}
+
+function plural(n, one, few, many) {
+  return n === 1 ? one : n >= 2 && n <= 4 ? few : many;
 }
 
 // Pri "Všetko" + relevancia striedame zdroje, aby neboli všetky Aukro hore.
@@ -310,52 +328,59 @@ function interleave() {
   return out;
 }
 
+function skeleton() {
+  const d = document.createElement("div");
+  d.className = "product is-skeleton";
+  d.innerHTML = `<div class="product-media skeleton"></div>
+    <div class="product-info"><div class="skeleton sk-line" style="width:40%"></div>
+    <div class="skeleton sk-line" style="width:90%"></div><div class="skeleton sk-line" style="width:70%"></div></div>`;
+  return d;
+}
+
 const priceFmt = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 0 });
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
 function card(item) {
-  const a = document.createElement("a");
-  a.className = "card";
+  const a = el("a", "product");
   a.href = item.url;
   a.target = "_blank";
   a.rel = "noopener noreferrer";
 
-  const imgBox = document.createElement("div");
-  imgBox.className = "img";
+  const media = el("div", "product-media");
   if (item.image) {
-    const img = document.createElement("img");
+    const img = el("img");
     img.loading = "lazy";
     img.referrerPolicy = "no-referrer";
-    img.alt = "";
+    img.alt = item.title;
     img.src = item.image;
     img.onerror = () => img.remove();
-    imgBox.append(img);
+    media.append(img);
   }
-  const badge = document.createElement("span");
-  badge.className = `badge ${item.source}`;
-  badge.textContent = (SOURCES.find((s) => s.id === item.source) || {}).name || item.source;
-  imgBox.append(badge);
+  const src = SOURCES.find((s) => s.id === item.source);
+  const badge = el("span", "badge");
+  badge.innerHTML = `<i class="dot ${item.source}"></i>`;
+  badge.append(src ? src.name : item.source);
+  media.append(badge);
 
-  const body = document.createElement("div");
-  body.className = "body";
-  const price = document.createElement("div");
-  price.className = "price";
-  price.textContent = item.price != null ? `${priceFmt.format(item.price)} Kč` : "Cena dohodou";
-  const title = document.createElement("div");
-  title.className = "title";
-  title.textContent = item.title;
-  body.append(price, title);
-  if (item.snippet) {
-    const sn = document.createElement("div");
-    sn.className = "snippet";
-    sn.textContent = item.snippet;
-    body.append(sn);
-  }
+  const info = el("div", "product-info");
+  info.append(
+    item.price != null
+      ? el("div", "product-price", `${priceFmt.format(item.price)} Kč`)
+      : el("div", "product-price na", "Cena dohodou"),
+    el("div", "product-title", item.title)
+  );
+  if (item.snippet) info.append(el("div", "product-snippet", item.snippet));
   if (item.location) {
-    const loc = document.createElement("div");
-    loc.className = "loc";
-    loc.textContent = "📍 " + item.location;
-    body.append(loc);
+    const loc = el("div", "product-loc");
+    loc.innerHTML = ICON("pin", "icon icon-xs");
+    loc.append(el("span", null, item.location));
+    info.append(loc);
   }
-  a.append(imgBox, body);
+  a.append(media, info);
   return a;
 }
 

@@ -36,16 +36,20 @@ jobs:
         if: steps.check.outputs.skip != 'true'
       - run: npx tsc --noEmit
         if: steps.check.outputs.skip != 'true'
-      - name: Nasadiť Worker + nastaviť tajomstvá
+      - name: Nasadiť Worker
         if: steps.check.outputs.skip != 'true'
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: bazar-lupa/worker
-          secrets: |
-            ANTHROPIC_API_KEY
-            ACCESS_CODE
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
+      # Tajomstvá až po nasadení – pri prvom nasadení Worker ešte neexistuje.
+      - name: Nastaviť tajomstvá
+        if: steps.check.outputs.skip != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ACCESS_CODE: ${{ secrets.BAZAR_LUPA_ACCESS_CODE }}
+        run: |
+          printf '%s' "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY
+          if [ -n "$ACCESS_CODE" ]; then printf '%s' "$ACCESS_CODE" | npx wrangler secret put ACCESS_CODE; fi

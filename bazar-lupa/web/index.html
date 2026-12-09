@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bazar Lupa</title>
+  <meta name="description" content="Odfoť vec a nájdi podobné inzeráty na Aukro, Vinted, Sbazar a Bazoš.">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bazar Lupa">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" id="homeBtn" aria-label="Domov">
+      <span class="logo" aria-hidden="true">🔍</span> Bazar Lupa
+    </button>
+    <button class="icon-btn" id="settingsBtn" aria-label="Nastavenia">⚙️</button>
+  </header>
+
+  <main>
+    <!-- 1) Úvod -->
+    <section id="screen-start" class="screen active">
+      <p class="lead">Odfoť vec alebo vyber fotku a nájdem podobné <b>aktívne české</b> inzeráty.</p>
+      <div class="markets">
+        <span class="m aukro">Aukro</span><span class="m vinted">Vinted</span><span class="m sbazar">Sbazar</span><span class="m bazos">Bazoš</span>
+      </div>
+
+      <label class="big-btn primary">
+        <input type="file" accept="image/*" capture="environment" id="cameraInput" hidden>
+        <span class="ico">📷</span> Odfotiť
+      </label>
+      <label class="big-btn">
+        <input type="file" accept="image/*" id="galleryInput" hidden>
+        <span class="ico">🖼️</span> Vybrať z telefónu
+      </label>
+
+      <form class="text-search" id="textForm">
+        <input type="search" id="textQuery" placeholder="…alebo napíš, čo hľadáš" enterkeyhint="search" autocomplete="off">
+        <button type="submit" aria-label="Hľadať">Hľadať</button>
+      </form>
+      <p class="hint" id="setupHint" hidden>Najprv nastav adresu servera v ⚙️ Nastaveniach.</p>
+    </section>
+
+    <!-- 2) Potvrdenie fotky -->
+    <section id="screen-confirm" class="screen">
+      <div class="preview-wrap"><img id="previewImg" alt="Náhľad fotky"></div>
+      <p class="lead center">Je fotka v poriadku?</p>
+      <div class="row">
+        <button class="big-btn" id="retakeBtn"><span class="ico">↺</span> Znova</button>
+        <button class="big-btn primary" id="confirmBtn"><span class="ico">✓</span> Hľadať</button>
+      </div>
+    </section>
+
+    <!-- 3) Výsledky -->
+    <section id="screen-results" class="screen">
+      <div class="summary">
+        <img id="thumbImg" class="thumb" alt="" hidden>
+        <div class="summary-text">
+          <div id="recognized" class="recognized">Rozpoznávam fotku…</div>
+          <form id="queryForm" class="query-form" hidden>
+            <input id="queryInput" type="search" enterkeyhint="search" aria-label="Hľadaný výraz">
+            <button type="submit">Hľadať</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="status" id="sourceStatus"></div>
+
+      <div class="toolbar" id="toolbar" hidden>
+        <div class="filters" id="filters" role="tablist"></div>
+        <select id="sortSelect" aria-label="Zoradenie">
+          <option value="relevance">Relevancia</option>
+          <option value="price-asc">Najlacnejšie</option>
+          <option value="price-desc">Najdrahšie</option>
+        </select>
+      </div>
+
+      <div class="grid" id="grid"></div>
+      <p class="empty" id="emptyMsg" hidden>Nič sa nenašlo. Skús upraviť hľadaný výraz hore.</p>
+    </section>
+  </main>
+
+  <!-- Nastavenia -->
+  <dialog id="settingsDialog">
+    <form method="dialog" id="settingsForm">
+      <h2>Nastavenia</h2>
+      <label>Adresa servera (Cloudflare Worker)
+        <input type="url" id="apiUrlInput" placeholder="https://bazar-lupa.xxx.workers.dev" inputmode="url">
+      </label>
+      <label>Prístupový kód (ak je nastavený)
+        <input type="password" id="accessCodeInput" autocomplete="off">
+      </label>
+      <p class="hint">Údaje sa ukladajú len v tomto telefóne.</p>
+      <div class="row">
+        <button value="cancel" class="big-btn small">Zrušiť</button>
+        <button value="save" class="big-btn small primary" id="saveSettings">Uložiť</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
